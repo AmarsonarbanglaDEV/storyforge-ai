@@ -37,3 +37,35 @@
 .buffer-setup-guide>p{font-size:10px;color:#7d8796;line-height:1.65;margin:0 0 10px}
 .buffer-queued-note{font-size:9px;color:#6b59d8;background:#f1efff;padding:4px 7px;border-radius:6px}
 @media(max-width:600px){.buffer-link-row{gap:10px}.buffer-disconnect-row{align-items:flex-start;flex-direction:column}.buffer-channel-picker .primary-button{width:100%}}
+
+
+/* STORYFORGE sign-in */
+.login-shell{min-height:100vh;display:grid;place-items:center;padding:34px 18px;background:radial-gradient(circle at 16% 18%,#ece9ff 0,transparent 34%),radial-gradient(circle at 88% 82%,#e8f1ff 0,transparent 32%),#f6f7fb;position:relative}
+.login-card{width:min(440px,100%);background:#fff;border:1px solid #e8ebf2;border-radius:20px;padding:34px 36px 27px;box-shadow:0 24px 80px #26304b12}
+.login-brand{display:flex;align-items:center;gap:11px;margin-bottom:38px}
+.login-brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#6957df;color:white;box-shadow:0 7px 18px #6957df35}
+.login-brand-name{font:800 14px Manrope;letter-spacing:.4px;color:#182230}
+.login-brand-name span{color:#7968e7}
+.login-brand-caption{font-size:9px;letter-spacing:1.9px;color:#9aa2ae;margin-top:3px}
+.login-lock{width:43px;height:43px;border-radius:13px;display:grid;place-items:center;background:#f0edff;color:#6654d8;margin-bottom:18px}
+.login-eyebrow{font-size:9px;letter-spacing:1.55px;font-weight:800;color:#7969dc}
+.login-card h1{font:800 27px Manrope;letter-spacing:-.9px;color:#20293a;margin:8px 0}
+.login-description{font-size:12px;line-height:1.7;color:#8590a0;margin:0 0 25px}
+.login-form{display:grid;gap:10px}
+.login-form label{font-size:10px;font-weight:700;color:#495568}
+.login-password-wrap{height:45px;border:1px solid #e3e7ef;border-radius:9px;display:flex;align-items:center;padding:0 12px;gap:8px}
+.login-password-wrap:focus-within{border-color:#9d92e7;box-shadow:0 0 0 3px #6856df13}
+.login-password-wrap input{width:100%;height:100%;border:0;outline:0;color:#273246;background:transparent;font-size:12px}
+.login-password-wrap input::placeholder{color:#a5adba}
+.login-password-wrap button{border:0;background:none;color:#8993a2;padding:4px;display:grid;place-items:center}
+.login-submit{height:45px;border:0;border-radius:9px;background:#6856df;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;box-shadow:0 5px 13px #6856df25}
+.login-submit:hover{background:#5746ce}
+.login-submit:disabled{opacity:.55;cursor:not-allowed}
+.login-error{display:flex;align-items:flex-start;gap:8px;border:1px solid #f4dada;background:#fff4f4;color:#b23d48;border-radius:8px;padding:10px;font-size:10px;line-height:1.5}
+.login-error svg{flex-shrink:0}
+.login-security{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:23px;color:#8490a0;font-size:9px}
+.login-security svg{color:#26996d}
+.login-footer{text-align:center;border-top:1px solid #f0f2f6;padding-top:17px;margin-top:22px;color:#a0a8b4;font-size:8px;letter-spacing:1px}
+.login-side-note{position:absolute;bottom:22px;display:flex;align-items:center;gap:8px;color:#a1a9b7;font-size:8px;font-weight:700;letter-spacing:1.6px}
+.login-side-note span{width:6px;height:6px;border-radius:50%;background:#7e70e4}
+@media(max-width:520px){.login-card{padding:28px 23px 24px}.login-brand{margin-bottom:31px}.login-card h1{font-size:24px}.login-side-note{font-size:7px;letter-spacing:1px}}
