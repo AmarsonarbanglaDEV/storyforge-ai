@@ -8,7 +8,11 @@ export const maxDuration = 30;
 const OWNER = "AmarsonarbanglaDEV";
 const REPOSITORY = "storyforge-ai";
 const GITHUB_API = "https://api.github.com";
-const REQUIRED_SECRETS = ["BUFFER_API_KEY", "BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID"];
+const REQUIRED_SECRETS = [
+  "BUFFER_API_KEY", "BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID",
+  "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY", "R2_PUBLIC_BASE_URL",
+];
 
 type BufferOrganization = { id: string; name: string };
 type BufferChannel = {
@@ -152,6 +156,11 @@ export async function POST(request: NextRequest) {
     apiKey?: string;
     organizationId?: string;
     channelId?: string;
+    r2AccountId?: string;
+    r2BucketName?: string;
+    r2AccessKeyId?: string;
+    r2SecretAccessKey?: string;
+    r2PublicBaseUrl?: string;
   };
   try {
     body = await request.json();
@@ -166,6 +175,46 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       return NextResponse.json({
         error: error instanceof Error ? error.message : "Could not disconnect Buffer.",
+      }, { status: 502 });
+    }
+  }
+
+  if (body.action === "connect-storage") {
+    const accountId = (body.r2AccountId || "").trim();
+    const bucketName = (body.r2BucketName || "").trim();
+    const accessKeyId = (body.r2AccessKeyId || "").trim();
+    const secretAccessKey = (body.r2SecretAccessKey || "").trim();
+    const publicBaseUrl = (body.r2PublicBaseUrl || "").trim().replace(/\\/+$/, "");
+    let publicUrl: URL;
+    try {
+      publicUrl = new URL(publicBaseUrl);
+    } catch {
+      return NextResponse.json({ error: "Enter a valid public HTTPS URL for your R2 bucket (custom domain or r2.dev URL)." }, { status: 400 });
+    }
+    if (!/^[a-f0-9]{32}$/i.test(accountId)) {
+      return NextResponse.json({ error: "Cloudflare Account ID must be 32 hexadecimal characters." }, { status: 400 });
+    }
+    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucketName)) {
+      return NextResponse.json({ error: "Enter a valid Cloudflare R2 bucket name (3–63 lowercase letters, numbers or hyphens)." }, { status: 400 });
+    }
+    if (accessKeyId.length < 8 || accessKeyId.length > 256 || secretAccessKey.length < 16 || secretAccessKey.length > 512) {
+      return NextResponse.json({ error: "Check your R2 Access Key ID and Secret Access Key." }, { status: 400 });
+    }
+    if (publicUrl.protocol !== "https:" || publicUrl.username || publicUrl.password || publicUrl.search || publicUrl.hash) {
+      return NextResponse.json({ error: "The R2 public base URL must use HTTPS and cannot contain credentials, query strings or fragments." }, { status: 400 });
+    }
+    try {
+      await saveRepositorySecrets(githubToken, {
+        R2_ACCOUNT_ID: accountId,
+        R2_BUCKET_NAME: bucketName,
+        R2_ACCESS_KEY_ID: accessKeyId,
+        R2_SECRET_ACCESS_KEY: secretAccessKey,
+        R2_PUBLIC_BASE_URL: publicUrl.toString().replace(/\\/+$/, ""),
+      });
+      return NextResponse.json({ ok: true, connected: true });
+    } catch (error) {
+      return NextResponse.json({
+        error: error instanceof Error ? error.message : "Could not save the R2 storage connection.",
       }, { status: 502 });
     }
   }
