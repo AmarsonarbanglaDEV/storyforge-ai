@@ -103,14 +103,12 @@ def create_original_arcade_loop(output_path):
     for frame_index in range(fps * seconds):
         phase = frame_index / (fps * seconds)
         image = Image.new("RGB", (width, height), (7, 11, 28))
-        pixels = image.load()
-        for y in range(height):
+        draw = ImageDraw.Draw(image, "RGBA")
+        # Layered horizontal bands create a dark gradient without a slow per-pixel loop.
+        for y in range(0, height, 12):
             blend = y / height
             base = (int(8 + 10 * blend), int(13 + 8 * blend), int(31 + 22 * blend))
-            for x in range(width):
-                pixels[x, y] = base
-
-        draw = ImageDraw.Draw(image, "RGBA")
+            draw.rectangle((0, y, width, min(height, y + 12)), fill=base)
         # Distant neon horizon and a perspective running track.
         draw.ellipse((110, 135, 430, 350), outline=(38, 208, 239, 100), width=3)
         draw.ellipse((155, 175, 385, 320), outline=(137, 92, 255, 110), width=2)
