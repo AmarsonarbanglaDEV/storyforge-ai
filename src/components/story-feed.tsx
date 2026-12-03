@@ -99,7 +99,7 @@ export default function StoryFeed() {
           </div>
           <small className="feed-vote-note">{vote ? "Your choice is saved on this device only." : "Voting is a private, local interaction; it does not post a YouTube comment."}</small>
         </div>
-        <div className="feed-stats"><span><ThumbsUp size={13}/> {Number(item.likes || 0).toLocaleString()} YouTube likes</span><span><MessageCircle size={13}/> {Number(item.comments || 0).toLocaleString()} comments</span><span>{Number(item.views || 0).toLocaleString()} views</span></div>
+        {item.yt_id ? <div className="feed-stats"><span><ThumbsUp size={13}/> {Number(item.likes || 0).toLocaleString()} YouTube likes</span><span><MessageCircle size={13}/> {Number(item.comments || 0).toLocaleString()} comments</span><span>{Number(item.views || 0).toLocaleString()} views</span></div> : item.buffer_post_id ? <div className="feed-stats"><span>Added to Buffer · {item.buffer_status || "queued"}</span>{item.buffer_due_at ? <span>Queue time: {new Date(item.buffer_due_at).toLocaleString()}</span> : null}</div> : null}
       </article>;
     })}
   </div>;
