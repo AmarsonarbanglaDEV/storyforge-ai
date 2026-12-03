@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Activity, AudioLines, BookOpen, CalendarClock, CheckCircle2, ChevronDown, CircleHelp, Clapperboard, Clock3, FileText, Film, Gauge, LayoutDashboard, Menu, MessageCircle, Mic2, MoreHorizontal, Plus, Search, Settings, ShieldCheck, Sparkles, TrendingUp, Users, Video, WandSparkles, Youtube, X } from "lucide-react";
+import { useMemo, useState } from "react";\nimport { useRouter } from "next/navigation";
+import { Activity, AudioLines, BookOpen, CalendarClock, CheckCircle2, ChevronDown, CircleHelp, Clapperboard, Clock3, FileText, Film, Gauge, LayoutDashboard, Menu, MessageCircle, Mic2, MoreHorizontal, Plus, Search, Settings, ShieldCheck, LogOut, Sparkles, TrendingUp, Users, Video, WandSparkles, Youtube, X } from "lucide-react";
 import BufferPanel from "@/components/buffer-panel";
 import StoryStudio from "@/components/story-studio";
 import SchedulerPanel from "@/components/scheduler-panel";
@@ -32,7 +32,7 @@ export default function Home(){
    <div className="brand"><div className="brand-mark"><Clapperboard size={20}/></div><div><div className="brand-name">STORYFORGE <span>AI</span></div><div className="brand-caption">CREATOR STUDIO</div></div><button className="mobile-close" onClick={()=>setMobileOpen(false)} aria-label="Close menu"><X size={18}/></button></div>
    <div className="workspace-switch"><div className="workspace-avatar">SF</div><div className="workspace-copy"><strong>My Workspace</strong><small>Cloud workspace</small></div><ChevronDown size={15}/></div>
    {groups.map(group=><div className="nav-group" key={group}><div className="nav-label">{group}</div>{navigation.filter(n=>n.group===group).map(item=>{const Icon=item.icon;return <button key={item.label} className={`nav-item ${active===item.label?"active":""}`} onClick={()=>{setActive(item.label);setMobileOpen(false)}}><Icon size={17}/><span>{item.label}</span>{item.label==="Story Studio"&&<span className="nav-dot"/>}</button>})}</div>)}
-   <div className="sidebar-bottom"><div className="help-card"><CircleHelp size={17}/><strong>Need a hand?</strong><p>Explore the setup guide to connect your tools.</p><button onClick={()=>toast("Setup guide is planned for a later milestone.")}>Open guide ↗</button></div><div className="profile-row"><div className="profile-avatar">C</div><div><strong>Creator</strong><small>Local preview</small></div><MoreHorizontal size={18}/></div></div>
+   <div className="sidebar-bottom"><div className="help-card"><CircleHelp size={17}/><strong>Need a hand?</strong><p>Explore the setup guide to connect your tools.</p><button onClick={()=>toast("Setup guide is planned for a later milestone.")}>Open guide ↗</button></div><div className="profile-row"><div className="profile-avatar">C</div><div><strong>Creator</strong><small>Signed in</small></div><button className="icon-button" onClick={signOut} aria-label="Sign out" title="Sign out"><LogOut size={17}/></button></div></div>
   </aside>
   {mobileOpen&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
   <section className="main-area">
