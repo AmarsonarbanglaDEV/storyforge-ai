@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AudioLines, CheckCircle2, Clapperboard, LoaderCircle, Mic2, Sparkles } from "lucide-react";
+import { AudioLines, CheckCircle2, Clapperboard, Mic2, Sparkles } from "lucide-react";
 import { NARRATORS, STORY_CATEGORIES, STORY_TONES } from "@/lib/narrators";
 
 type GeneratedJob = {
