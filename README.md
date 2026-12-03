@@ -1,137 +1,150 @@
 # STORYFORGE AI
 
-STORYFORGE AI is a web-based studio for creating original Reddit-style fictional stories and publishing narrated YouTube Shorts. The existing Next.js website stays online through Vercel. GitHub Actions runs the Python media pipeline on a 12-hour schedule and commits the successful story/performance history back to this repository.
+STORYFORGE AI creates original fictional Reddit-style stories, turns them into narrated vertical Shorts, stores the MP4 in Cloudflare R2, and schedules the finished video through Buffer for a connected YouTube channel.
 
-## Release 0.4.0 — ZIP-based production engine integrated
+## Release 0.5.0 — Buffer + Cloudflare R2 publishing
 
-The Python production engine is based on the supplied `reddit-shorts-bot` project and has been integrated into this repository alongside the existing Next.js website.
+The Python production engine from the supplied `reddit-shorts-bot` ZIP is integrated into this Next.js app.
 
-- OpenAI writes original first-person fictional stories in formats such as AITA, TIFU, confession, friendship, family and everyday mystery.
-- Four recurring fictional narrator personas have separate names, handles, voice personalities and OpenAI TTS voices.
-- OpenAI text-to-speech creates the narration; word timestamps are used to produce readable timed captions.
-- FFmpeg assembles a 9:16 MP4 with a title card, captions, narration and optional licensed music.
-- If no gameplay file is supplied, the renderer creates an original procedural arcade-runner-style animated background. This is a generated visual, not footage from a commercial game.
-- If you add your own gameplay capture or licensed clip to `assets/gameplay/`, the renderer uses one of those clips instead.
-- The uploader sends the finished MP4 directly to the connected YouTube channel through the YouTube Data API.
-- Successful uploads are stored in `public/data/stories.json`. The next runs refresh view/like/comment counts and ask OpenAI to summarize which formats and story patterns are performing better.
-- The website's Story Feed displays the fictional stories, links to their YouTube Shorts and offers a local "pick a side" interaction. Those local votes are not represented as public YouTube votes.
+- OpenAI writes original short fictional stories in formats such as AITA, TIFU, confession, friendship, family, workplace and everyday mystery.
+- Four fictional narrator personas have different voice profiles and handles.
+- OpenAI text-to-speech generates narration; word timestamps are used for captions.
+- FFmpeg renders a 9:16 MP4 with a story card, captions, narration and optional licensed music.
+- If no user-owned or licensed gameplay clip is present, the renderer creates an original procedural arcade-style background.
+- The finished MP4 is uploaded to the configured Cloudflare R2 bucket.
+- Buffer receives the public HTTPS media URL and creates a YouTube Short post in the selected channel's queue.
+- Only after Buffer accepts the post does the workflow save its Buffer post ID and story information to `public/data/stories.json`.
+- The Story Feed shows a Buffer queue status. Older records that have a direct YouTube video ID still show a Watch Short link.
 
-The older Buffer panel remains available for manually scheduling an already-rendered video. The new automatic Python workflow uses direct YouTube OAuth upload; it does not require Buffer.
+The system does **not** claim a queued post is already published. Buffer chooses the next available posting slot according to that channel's own queue settings.
+
+## Why Cloudflare R2 is part of the pipeline
+
+Buffer's current API accepts a publicly accessible media URL in the post's `assets` array. It does not accept a local file path or provide a media-file upload endpoint. The file must remain reachable until Buffer fetches it for publishing. STORYFORGE therefore stores each generated MP4 in your R2 bucket and sends that public URL to Buffer.
+
+See the official [Buffer media hosting guide](https://developers.buffer.com/guides/hosting-media.html) and [Create Video Post example](https://developers.buffer.com/examples/create-video-post.html).
 
 ## Production flow
 
-1. At 08:00 and 20:00 Bangladesh time, GitHub Actions starts the Python pipeline when the repository variable `STORYFORGE_AUTOMATION_ENABLED` is set to `true`.
-2. The pipeline reads past story history and YouTube statistics, then selects a story format, narrator and tone.
-3. OpenAI writes the original story and metadata, creates the voice track, and Whisper returns word timestamps.
-4. FFmpeg renders the story card, animated game-style background, narration and timed captions into a vertical MP4.
-5. The YouTube Data API uploads the MP4 with title, description, tags and synthetic-media disclosure metadata.
-6. Only after a successful upload, the pipeline saves the story/video record and updated analytics to the repository.
-7. The STORYFORGE website reads that private repository history through a protected server route.
+1. At 08:00 and 20:00 Bangladesh time, GitHub Actions starts the workflow when `STORYFORGE_AUTOMATION_ENABLED=true`.
+2. The workflow checks recent story history and selects a format, tone and fictional narrator.
+3. OpenAI generates the script, narration and word-timed captions.
+4. FFmpeg produces the vertical MP4.
+5. Python uploads the file to Cloudflare R2 using its S3-compatible API.
+6. STORYFORGE checks that the R2 public URL is reachable, then calls Buffer's GraphQL `createPost` mutation with the video URL and YouTube metadata.
+7. Buffer adds the post to the selected YouTube channel queue. GitHub Actions then commits the Buffer post ID and story details.
+8. The website reads story and queue history from the protected repository API.
 
-The website can also start a manual workflow run from Story Studio or Scheduler. This is useful for testing before enabling the unattended schedule.
+You can also start a manual production run from Story Studio or Scheduler. Keep the scheduled automation disabled until a manual test has completed successfully.
 
-## Important: copyright and AI originality
+## Set up the website
 
-- Do not automatically add popular commercial songs just because they are trending. A track's popularity does not give permission to reuse it. STORYFORGE uses narration-only audio unless you add a music file that you own or are licensed to use in `assets/music/`.
-- Gameplay clips must be your own captures or assets whose license allows this use. No gameplay video is included in the supplied ZIP. The default procedural arcade background is made by the render script and does not copy an existing game.
-- The post card is labelled as a fictional story thread. Narrator names and usernames are fictional. The system does not scrape, copy or present real Reddit posts as real submissions.
-- The story prompt avoids graphic violence, sexual content, self-harm, dangerous instructions, hate and harassment. Review each public upload, especially while tuning the story format.
-- Vary the premise, story structure, character motivations, narrator delivery and visual presentation. Reusing a nearly identical template for every Short can make the channel repetitive or inauthentic. YouTube's monetization rules require meaningful originality and viewer value; AI use alone does not guarantee monetization. See [YouTube channel monetization policies](https://support.google.com/youtube/answer/1311392).
-- YouTube's `status.containsSyntheticMedia` property is set on uploads to disclose AI-generated/synthetic elements. See the [video resource documentation](https://developers.google.com/youtube/data/reference/rest/v3/videos).
-
-## Required services and credentials
-
-### 1. Vercel environment variables
-
-Set these in **Vercel → Project → Settings → Environment Variables**:
+Configure these in **Vercel → Project → Settings → Environment Variables**:
 
 | Variable | Purpose |
 |---|---|
-| `STORYFORGE_ACCESS_PASSWORD` | Private password for the STORYFORGE website. |
-| `STORYFORGE_SESSION_SECRET` | Random signing secret of at least 32 characters. |
-| `GITHUB_WORKFLOW_TOKEN` | Fine-grained GitHub token used by the signed-in site to trigger workflows and read story history. |
+| `STORYFORGE_ACCESS_PASSWORD` | Password that unlocks the publishing settings. |
+| `STORYFORGE_SESSION_SECRET` | Random signing secret, at least 32 characters. |
+| `GITHUB_WORKFLOW_TOKEN` | Fine-grained token for the STORYFORGE repository. |
 
-For `GITHUB_WORKFLOW_TOKEN`, restrict the token to this repository only and grant:
-- **Actions: Read and write** (dispatch the production workflow and read workflow status)
-- **Contents: Read-only** (read `public/data/stories.json` and `public/data/insights.json`)
-- **Variables: Read-only** (read whether the automatic schedule is enabled)
+The GitHub token is used by the website to trigger the workflow and save credentials securely. Give it access only to this repository with:
+- **Actions: Read and write**
+- **Contents: Read-only**
+- **Variables: Read-only**
+- **Secrets: Read and write**
 
-Do not paste this token into chat, website source code, or a Git commit. Store it only as a Vercel environment variable.
+The Secrets permission is needed because the Buffer and R2 settings page encrypts credentials with the repository's public key and saves them as GitHub Actions secrets. Do not place this token in source code or send it in chat.
 
-### 2. GitHub Actions secrets
+Redeploy Vercel after changing its environment variables.
 
-In **GitHub → Repository → Settings → Secrets and variables → Actions → Secrets**, add:
+## Connect Buffer in STORYFORGE
+
+1. Sign in to the website and open **Buffer** in the left navigation.
+2. In Buffer, open **Settings → API** and create a personal API key. See [Buffer authentication](https://developers.buffer.com/guides/authentication.html).
+3. Paste the key into the password field in STORYFORGE and select **Find my YouTube channels**.
+4. Choose the YouTube channel, then click **Save Buffer connection**.
+
+The app validates the API key by reading the Buffer account and its channels. It then encrypts and saves:
+- `BUFFER_API_KEY`
+- `BUFFER_ORGANIZATION_ID`
+- `BUFFER_CHANNEL_ID`
+
+The key is sent to the authenticated server for validation and is not stored in browser local storage or committed to the repository. The server does not display the saved key again.
+
+## Set up Cloudflare R2 media storage
+
+Create an R2 bucket in Cloudflare and create an R2 API token restricted to that bucket with **Object Read & Write** permissions. Cloudflare's official [R2 S3 guide](https://developers.cloudflare.com/r2/get-started/s3/) shows where to get the Account ID, Access Key ID, Secret Access Key and S3 endpoint.
+
+R2 buckets are private by default. Enable public access for this bucket and use either a custom domain or the Cloudflare-managed `r2.dev` URL. The `r2.dev` URL is intended for development and is rate-limited; use a custom domain for production. See [R2 public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/).
+
+In **STORYFORGE → Buffer → Media storage**, enter:
+- Cloudflare Account ID
+- R2 bucket name
+- R2 S3 Access Key ID
+- R2 S3 Secret Access Key
+- Public base URL for that bucket (no trailing slash required)
+
+Click **Save media storage**. The app encrypts and stores these GitHub Actions secrets:
+- `R2_ACCOUNT_ID`
+- `R2_BUCKET_NAME`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_PUBLIC_BASE_URL`
+
+The generated video is publicly reachable while it remains in this bucket, because Buffer must be able to retrieve it later. Do not store private footage there. You can configure an R2 lifecycle rule to remove generated media after Buffer has published it and no longer needs the file.
+
+## GitHub Actions secrets and variables
+
+In **GitHub → Repository → Settings → Secrets and variables → Actions**, add this secret manually:
 
 | Secret | Purpose |
 |---|---|
-| `OPENAI_API_KEY` | Story writing, text-to-speech and Whisper word timestamps. |
-| `YT_CLIENT_ID` | Google OAuth Desktop app client ID. |
-| `YT_CLIENT_SECRET` | Google OAuth Desktop app client secret. |
-| `YT_REFRESH_TOKEN` | Long-lived OAuth refresh token for the YouTube channel. |
+| `OPENAI_API_KEY` | Story generation, text-to-speech and transcription. |
 
-Enable **YouTube Data API v3** in the Google Cloud project associated with the OAuth client. Use these OAuth scopes when generating the refresh token:
-- `https://www.googleapis.com/auth/youtube.upload`
-- `https://www.googleapis.com/auth/youtube.readonly`
+Buffer and Cloudflare R2 credentials are added through the authenticated STORYFORGE settings page. The app checks that the required secret names exist, but GitHub does not let the website read the secret values back.
 
-The first scope allows uploads; the second allows refreshing statistics for videos that this channel owns. The official [YouTube upload guide](https://developers.google.com/youtube/v3/guides/uploading_a_video) explains the OAuth upload flow.
-
-To generate the refresh token on your own computer:
-
-```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python src/get_token.py YOUR_CLIENT_ID YOUR_CLIENT_SECRET
-```
-
-Complete the Google sign-in/consent flow in the browser opened on your own computer. Copy the printed refresh token directly into the GitHub Actions secret named `YT_REFRESH_TOKEN`. Never send the token to anyone or commit it to GitHub source files.
-
-### 3. GitHub repository variables
-
-In **GitHub → Settings → Secrets and variables → Actions → Variables**, create:
+Create these repository variables:
 
 | Variable | Initial value | Purpose |
 |---|---|---|
-| `STORYFORGE_AUTOMATION_ENABLED` | `false` | Keeps the 12-hour schedule off until the manual test succeeds. |
-| `YT_PRIVACY` | `unlisted` | Upload visibility during testing. Change to `public` after review. |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Optional story/SEO model override. |
-| `OPENAI_TTS_MODEL` | `gpt-4o-mini-tts` | Optional narration model override. |
+| `STORYFORGE_AUTOMATION_ENABLED` | `false` | Keeps the scheduled runs off during setup. |
+| `BUFFER_YOUTUBE_PRIVACY` | `unlisted` | Use for the first test; change only after reviewing it. |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Optional story and analysis model. |
+| `OPENAI_TTS_MODEL` | `gpt-4o-mini-tts` | Optional narration model. |
 
-Optional variable `YT_MADE_FOR_KIDS` may be set to `true` or `false` only after deciding the intended audience correctly. If omitted, the uploader does not send that field.
+Optional variable `BUFFER_YOUTUBE_MADE_FOR_KIDS` can be `true` or `false` only after deciding the intended audience correctly. If omitted, the field is left to Buffer/YouTube's defaults.
 
-## Gameplay and music assets
+Legacy YouTube OAuth secrets (`YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`) are no longer required for the new Buffer-first pipeline. They are only used if you still have older direct-upload records with YouTube IDs and want to refresh those historical statistics.
 
-The ZIP contains empty `assets/gameplay/` and `assets/music/` folders; it does not contain actual clips or songs.
+## First test and activation
 
-- Put one or more MP4, MOV or WebM clips you created or are licensed to use into `assets/gameplay/`. Keep each clip reasonably sized for GitHub storage. If the folder contains no clip, STORYFORGE creates an original procedural arcade-style animated loop.
-- Put optional MP3, WAV or M4A music that you own or are licensed to use into `assets/music/`. If there is no file, the Short contains narration only.
-- Do not place copyrighted game footage or commercial trending music in these folders without permission.
+1. Deploy the latest `main` branch to Vercel.
+2. Set the three Vercel environment variables above. Make sure the fine-grained GitHub token has the listed Secrets permission, then redeploy.
+3. Add `OPENAI_API_KEY` to GitHub Actions secrets.
+4. Connect Buffer and a YouTube channel in the website.
+5. Create the Cloudflare R2 bucket, enable public access, and save the R2 details in the website.
+6. Keep `STORYFORGE_AUTOMATION_ENABLED=false` and `BUFFER_YOUTUBE_PRIVACY=unlisted`.
+7. Open Story Studio and select **Create Short & send to Buffer**. Watch the GitHub Actions run. When it succeeds, review the queued post in Buffer and inspect the unlisted YouTube Short after Buffer publishes it.
+8. Once you have verified the video, captions, story, metadata and queue timing, change `BUFFER_YOUTUBE_PRIVACY=public` and set `STORYFORGE_AUTOMATION_ENABLED=true`.
 
-## Deployment and first test
+The scheduled workflow runs at 08:00 and 20:00 Asia/Dhaka. Buffer uses the actual queue slots configured for the selected channel. GitHub Actions can delay scheduled starts during busy periods.
 
-1. Deploy the latest `main` branch to Vercel as a Next.js project.
-2. Add the three Vercel environment variables above and redeploy.
-3. Add the four GitHub Actions secrets for OpenAI and YouTube OAuth.
-4. Keep `STORYFORGE_AUTOMATION_ENABLED=false` and `YT_PRIVACY=unlisted`.
-5. Sign in to the STORYFORGE website. Open **Story Studio** and choose a format/narrator/tone, then click **Create & upload a Short**. Or use **Scheduler → Generate one Short now**.
-6. Open GitHub Actions and monitor **STORYFORGE story-to-Short publisher**. After it succeeds, open the unlisted YouTube Short and review the story, voice, captions, video and metadata.
-7. Once the manual upload is successful, set the repository variable `YT_PRIVACY=public` and set `STORYFORGE_AUTOMATION_ENABLED=true`. The scheduled workflow then runs at 08:00 and 20:00 Asia/Dhaka.
+## Copyright, originality and audience safety
 
-GitHub scheduled workflow start times can be delayed during busy periods. The workflow also has a manual Run workflow action in GitHub Actions.
+- Do not add popular commercial music just because it is trending. Use only music you own or are licensed to use. Without an allowed music file, the Short uses narration-only audio.
+- Gameplay must be your own capture or an asset whose license allows this use. The supplied ZIP had empty gameplay/music folders, not usable clips or songs; the fallback background is generated by the project.
+- Stories and usernames are fictional. The system does not scrape or republish real Reddit posts.
+- Story prompts avoid graphic violence, sexual content, self-harm, dangerous instructions, hate and harassment.
+- Give each video meaningfully different premises, characters, pacing and visual choices. Repetitive mass-produced videos may not qualify for monetization. Review YouTube's [channel monetization policies](https://support.google.com/youtube/answer/1311392).
+- YouTube metadata marks the content as AI-generated when the Buffer API supports that metadata field.
 
-## Website and audience engagement
+## Analytics notes and limits
 
-- **Story Studio:** choose the post format, narrator and tone, then dispatch a production run.
-- **Story Feed:** read the fictional stories, open the YouTube Short and privately select which side you support. The vote is stored only in that browser/device; it is not a YouTube comment or a shared public tally.
-- **Scheduler:** see whether the web trigger and schedule are available, launch a manual test and review recent uploads.
-- **Analytics:** see actual YouTube views, likes and comments, plus AI-written notes about older stories' performance.
+New records represent posts accepted into Buffer's queue. They do not contain a YouTube video ID until the post has actually been published and that ID is collected separately. The existing public video statistics refresh continues to support older records with `yt_id`; it is not yet a full Buffer-to-YouTube analytics sync for new posts.
 
-## Analytics limits and costs
+The current analytics do not provide average view duration, audience retention or click-through rate. Those require a separate YouTube Analytics integration and authorization. AI recommendations are experiments based on available data, not promises of reach.
 
-The supplied pipeline tracks public video statistics (views, likes and comments). It does not currently report average view duration, audience retention or click-through rate; those require a separate YouTube Analytics reporting authorization. The AI notes are based on the available sample and should be treated as experiments, not guarantees.
-
-OpenAI story generation, text-to-speech and transcription consume API usage. YouTube uploads use the project's Data API quota. GitHub Actions and Vercel are subject to their respective account limits. Two Shorts every day is not an unlimited or guaranteed-free service. Monitor usage, failures and the public channel. The system cannot guarantee that every scheduled run will succeed if providers are unavailable or quota/credits are exhausted.
+OpenAI usage, Cloudflare R2 storage/egress, Buffer plan limits, GitHub Actions and Vercel usage may incur limits or charges. Monitor each provider's dashboard. Two automated Shorts per day is not guaranteed to be unlimited or free.
 
 ## Local development
 
@@ -151,6 +164,4 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
-
-Never commit API keys, OAuth tokens, session secrets, GitHub tokens, refresh tokens or database credentials.
+Open http://localhost:3000. Never commit API keys, OAuth tokens, session secrets, GitHub tokens or R2 credentials.
