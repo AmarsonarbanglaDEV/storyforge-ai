@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, CheckCircle2, Clock3, PauseCircle, RefreshCw, ShieldAlert } from "lucide-react";
 
 type AutomationStatus = {
@@ -16,7 +16,7 @@ export default function SchedulerPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setBusy(true); setError("");
     try {
       const [statusResponse, jobsResponse] = await Promise.all([
@@ -34,9 +34,9 @@ export default function SchedulerPanel() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not load scheduler.");
     } finally { setBusy(false); }
-  }
+  }, []);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   return <div className="studio-stack">
     <div className="panel scheduler-status">
