@@ -57,12 +57,12 @@ export default function AnalyticsPanel() {
 
   return <div className="studio-stack">
     <div className="panel analytics-intro">
-      <div><span className="badge blue">STORYFORGE ANALYTICS</span><h2>Learn from every Short.</h2><p>Real view, like and comment counts are refreshed through the YouTube Data API. AI compares older Shorts and suggests the next creative tests.</p></div>
+      <div><span className="badge blue">STORYFORGE ANALYTICS</span><h2>Learn from every Short.</h2><p>This panel shows available YouTube statistics for older direct-upload videos. New Buffer posts appear in the Story Feed and Scheduler as queued items until their publish IDs are connected.</p></div>
       <button className="secondary-button" onClick={refresh} disabled={busy}><Activity size={15}/>{busy ? "Refreshing…" : "Refresh analytics"}</button>
     </div>
     {error && <div className="buffer-error">{error}</div>}
     <div className="stats-grid analytics-stats">
-      <div className="stat-card"><div className="stat-top"><span>Shorts published</span><Clapperboard size={17}/></div><div className="stat-value">{totals.generated}</div><div className="stat-detail">Saved in channel history</div></div>
+      <div className="stat-card"><div className="stat-top"><span>Videos with tracked IDs</span><Clapperboard size={17}/></div><div className="stat-value">{totals.generated}</div><div className="stat-detail">Legacy YouTube records</div></div>
       <div className="stat-card"><div className="stat-top"><span>Total views</span><Eye size={17}/></div><div className="stat-value">{totals.views.toLocaleString()}</div><div className="stat-detail">Across tracked Shorts</div></div>
       <div className="stat-card"><div className="stat-top"><span>Total likes</span><ThumbsUp size={17}/></div><div className="stat-value">{totals.likes.toLocaleString()}</div><div className="stat-detail">Across tracked Shorts</div></div>
       <div className="stat-card"><div className="stat-top"><span>Total comments</span><MessageCircle size={17}/></div><div className="stat-value">{totals.comments.toLocaleString()}</div><div className="stat-detail">Across tracked Shorts</div></div>
@@ -78,8 +78,8 @@ export default function AnalyticsPanel() {
       {stories.length ? <div className="job-list">{stories.slice().reverse().slice(0, 20).map((item) => <div className="job-row" key={item.id}>
         <div><strong>{item.title}</strong><small>{item.narrator} · {item.type} · {new Date(item.ts * 1000).toLocaleString()}</small>{item.yt_id && <a href={"https://www.youtube.com/shorts/" + item.yt_id} target="_blank" rel="noreferrer">Watch Short</a>}</div>
         <span className="badge blue">{Number(item.views || 0).toLocaleString()} views</span>
-      </div>)}</div> : <p className="empty-state">No Shorts tracked yet. Upload the first story to start gathering data.</p>}
+      </div>)}</div> : <p className="empty-state">No YouTube video IDs with performance data have been connected yet.</p>}
     </div>
-    <div className="analytics-disclaimer">Actual YouTube retention, average view duration and click-through rate need a separate YouTube Analytics reporting connection. This version tracks public video statistics and AI-generated creative recommendations.</div>
+    <div className="analytics-disclaimer">Actual YouTube retention, average view duration and click-through rate need a separate YouTube Analytics reporting connection. New Buffer queue records do not yet have automatic YouTube metrics. Older direct-upload records can still show public video statistics and AI-generated creative recommendations.</div>
   </div>;
 }
