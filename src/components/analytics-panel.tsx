@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Activity, CheckCircle2, Clapperboard, TrendingUp } from "lucide-react";
 
 type AnalyticsData = {
@@ -14,7 +14,7 @@ export default function AnalyticsPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/analytics", { cache: "no-store" });
@@ -24,9 +24,9 @@ export default function AnalyticsPanel() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not load analytics.");
     } finally { setBusy(false); }
-  }
+  }, []);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   return <div className="studio-stack">
     <div className="panel analytics-intro"><div><span className="badge blue">STORYFORGE ANALYTICS</span><h2>Learn from every Short.</h2><p>Track production reliability and the metadata quality of each story. The SEO score is a rule-based checklist, not a prediction of views.</p></div><button className="secondary-button" onClick={refresh} disabled={busy}><Activity size={15}/>{busy ? "Refreshing…" : "Refresh analytics"}</button></div>
