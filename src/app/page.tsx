@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";\nimport { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Activity, AudioLines, BookOpen, CalendarClock, CheckCircle2, ChevronDown, CircleHelp, Clapperboard, Clock3, FileText, Film, Gauge, LayoutDashboard, Menu, MessageCircle, Mic2, MoreHorizontal, Plus, Search, Settings, ShieldCheck, LogOut, Sparkles, TrendingUp, Users, Video, WandSparkles, Youtube, X } from "lucide-react";
 import BufferPanel from "@/components/buffer-panel";
 import StoryStudio from "@/components/story-studio";
@@ -22,9 +23,11 @@ function Badge({children,tone="neutral"}:{children:React.ReactNode;tone?:"neutra
 function Stat({label,value,detail,icon:Icon}:{label:string;value:string;detail:string;icon:typeof Activity}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon"><Icon size={17}/></span></div><div className="stat-value">{value}</div><div className="stat-detail">{detail}</div></div>}
 
 export default function Home(){
+ const router=useRouter();
  const [active,setActive]=useState<Section>("Overview"),[mobileOpen,setMobileOpen]=useState(false),[query,setQuery]=useState(""),[category,setCategory]=useState("All categories"),[modal,setModal]=useState(false),[title,setTitle]=useState(""),[kind,setKind]=useState("AITA"),[notice,setNotice]=useState("");
  const filtered=useMemo(()=>sampleStories.filter(s=>(category==="All categories"||s.category===category)&&s.title.toLowerCase().includes(query.toLowerCase())),[category,query]);
  function toast(message:string){setNotice(message);window.setTimeout(()=>setNotice(""),3000)}
+ async function signOut(){try{await fetch("/api/auth/logout",{method:"POST"})}finally{router.replace("/login");router.refresh()}}
  const pageTitle=active==="Overview"?"Good afternoon, creator":active;
  const groups=["WORKSPACE","PRODUCTION","CHANNEL","SYSTEM"];
  return <main className="app-shell">
