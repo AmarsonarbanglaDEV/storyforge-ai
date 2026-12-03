@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Clapperboard, Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 
@@ -10,6 +10,19 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [setupReady, setSetupReady] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Session check failed.");
+        return response.json() as Promise<{ configured?: boolean }>;
+      })
+      .then((data) => { if (active) setSetupReady(data.configured === true); })
+      .catch(() => { if (active) setSetupReady(null); });
+    return () => { active = false; };
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,6 +63,8 @@ export default function LoginPage() {
         <div className="login-eyebrow">PRIVATE WORKSPACE</div>
         <h1>Welcome back.</h1>
         <p className="login-description">Sign in to continue to your STORYFORGE creator workspace.</p>
+
+        {setupReady === false && <div className="login-setup-warning" role="status"><AlertCircle size={17} /><div><strong>Sign-in setup is incomplete</strong><p>The app owner must add STORYFORGE_ACCESS_PASSWORD and STORYFORGE_SESSION_SECRET (32+ characters) in Vercel → Project Settings → Environment Variables, then redeploy.</p></div></div>}
 
         <form onSubmit={submit} className="login-form">
           <label htmlFor="storyforge-password">Workspace password</label>
