@@ -103,7 +103,7 @@ export default function SchedulerPanel() {
       {error && <div className="buffer-error">{error}</div>}
     </div>
     <div className="panel">
-      <div className="panel-heading"><div><h3>Recent published Shorts</h3><p>Saved after Buffer accepts a generated Short into its queue.</p></div></div>
+      <div className="panel-heading"><div><h3>Recent Buffer queue entries</h3><p>Saved after Buffer accepts a generated Short into its queue.</p></div></div>
       {stories.length ? <div className="job-list">{stories.map((item) => <div className="job-row" key={item.id}>
         <div><strong>{item.title}</strong><small>{item.narrator} · {item.category || "Story"} · {new Date(item.ts * 1000).toLocaleString()}</small>{item.yt_id ? <a href={"https://www.youtube.com/shorts/" + item.yt_id} target="_blank" rel="noreferrer">Watch Short</a> : item.buffer_post_id ? <small className="buffer-queued-note">Buffer: {item.buffer_status || "queued"}{item.buffer_due_at ? " · " + new Date(item.buffer_due_at).toLocaleString() : ""}</small> : null}</div>
         <span className="badge green">{Number(item.views || 0).toLocaleString()} views</span>
