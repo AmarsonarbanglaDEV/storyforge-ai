@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { CalendarClock, CheckCircle2, ExternalLink, LockKeyhole, LogOut, RefreshCw, ShieldCheck, Youtube } from "lucide-react";
 
 type Channel = { id: string; name: string; service: string; type: string; isDisconnected: boolean; isQueuePaused: boolean; organizationId: string };
@@ -23,7 +23,7 @@ export default function BufferPanel() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function loadStatus() {
+  const loadStatus = useCallback(async () => {
     setBusy(true); setError("");
     try {
       const session = await fetch("/api/auth/session", { cache: "no-store" }).then((r) => r.json());
@@ -45,7 +45,7 @@ export default function BufferPanel() {
     } finally { setBusy(false); }
   }
 
-  useEffect(() => { void loadStatus(); }, []);
+  useEffect(() => { void loadStatus(); }, [loadStatus]);
 
   async function signIn(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
@@ -104,7 +104,7 @@ export default function BufferPanel() {
     </div>
 
     <div className="panel buffer-panel">
-      <div className="panel-heading"><div><h3>Schedule a finished Short</h3><p>Send a rendered video to Buffer's publishing queue.</p></div><span className="badge blue">Buffer API</span></div>
+      <div className="panel-heading"><div><h3>Schedule a finished Short</h3><p>Send a rendered video to Buffer&apos;s publishing queue.</p></div><span className="badge blue">Buffer API</span></div>
       <div className="buffer-callout"><ShieldCheck size={18}/><div><strong>Video rendering is not connected yet</strong><p>For now, provide a direct public HTTPS video-file URL. Buffer must be able to fetch the file without signing in, and the link must stay active until it publishes.</p></div></div>
       <form className="buffer-form" onSubmit={schedule}>
         <label>YouTube channel<select value={channelId} onChange={(e) => setChannelId(e.target.value)} required><option value="">Select a channel</option>{youtubeChannels.map((channel) => <option key={channel.id} value={channel.id}>{channel.name}{channel.isDisconnected ? " · disconnected" : channel.isQueuePaused ? " · queue paused" : ""}</option>)}</select></label>
@@ -122,6 +122,6 @@ export default function BufferPanel() {
       {message && <div className="buffer-success">{message}</div>}
       {error && <div className="buffer-error">{error}</div>}
     </div>
-    <p className="buffer-footnote">Buffer's YouTube publishing rules and your channel's posting limits still apply. Check the scheduled item in Buffer before relying on automatic publishing.</p>
+    <p className="buffer-footnote">Buffer&apos;s YouTube publishing rules and your channel&apos;s posting limits still apply. Check the scheduled item in Buffer before relying on automatic publishing.</p>
   </div>;
 }
