@@ -163,9 +163,11 @@ def upload(path, post):
     mutation StoryforgeScheduleShort($input: CreatePostInput!) {
       createPost(input: $input) {
         ... on PostActionSuccess {
+          __typename
           post { id dueAt status }
         }
         ... on MutationError {
+          __typename
           message
         }
       }
