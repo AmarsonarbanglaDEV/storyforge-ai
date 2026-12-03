@@ -1,0 +1,108 @@
+name: STORYFORGE story-to-Short publisher
+
+on:
+  schedule:
+    - cron: "0 8,20 * * *"
+      timezone: "Asia/Dhaka"
+  workflow_dispatch:
+    inputs:
+      story_type:
+        description: Story format
+        required: false
+        type: choice
+        options:
+          - Auto
+          - AITA
+          - Revenge
+          - TIFU
+          - Relationships
+          - Confession
+          - Friendship
+          - Family
+          - Workplace
+          - School
+          - Mystery
+          - Kindness
+        default: Auto
+      narrator_id:
+        description: Fictional narrator
+        required: false
+        type: choice
+        options:
+          - Auto
+          - cora
+          - dave
+          - hana
+          - sam
+        default: Auto
+      story_tone:
+        description: Story tone
+        required: false
+        type: choice
+        options:
+          - Auto
+          - Funny
+          - Heartwarming
+          - Reflective
+          - Light suspense with a non-graphic twist
+          - Unexpected but believable
+        default: Auto
+
+concurrency:
+  group: storyforge-youtube-publishing
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  produce-and-upload:
+    # Manual runs work during setup. Scheduled runs remain off until the repository variable is true.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.STORYFORGE_AUTOMATION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
+      OPENAI_TTS_MODEL: ${{ vars.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts' }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      YT_PRIVACY: ${{ vars.YT_PRIVACY || 'unlisted' }}
+      YT_MADE_FOR_KIDS: ${{ vars.YT_MADE_FOR_KIDS || '' }}
+      STORY_TYPE: ${{ github.event.inputs.story_type || 'Auto' }}
+      NARRATOR_ID: ${{ github.event.inputs.narrator_id || 'Auto' }}
+      STORY_TONE: ${{ github.event.inputs.story_tone || 'Auto' }}
+    steps:
+      - name: Check out STORYFORGE
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Generate story, narration, Short and upload to YouTube
+        run: python src/main.py
+
+      - name: Save story and analytics history
+        run: |
+          git config user.name "storyforge-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/stories.json public/data/insights.json
+          if git diff --cached --quiet; then
+            echo "No story history changes to save."
+          else
+            git commit -m "Save STORYFORGE story and YouTube performance data"
+            git push
+          fi
