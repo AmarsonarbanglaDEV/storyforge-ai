@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ExternalLink, KeyRound, LockKeyhole, LogOut, RefreshCw, ShieldCheck, Trash2, Youtube, CloudUpload } from "lucide-react";
+import { ExternalLink, KeyRound, LockKeyhole, LogOut, RefreshCw, ShieldCheck, Trash2, Youtube, CloudUpload } from "lucide-react";
 
 type Channel = {
   id: string;
@@ -274,7 +274,7 @@ export default function BufferPanel() {
 
     <div className="panel buffer-panel">
       <div className="panel-heading"><div><h3>Media storage · Cloudflare R2</h3><p>Buffer needs a public HTTPS video URL. STORYFORGE uploads each rendered MP4 to your R2 bucket first.</p></div><span className={"badge " + (storageConnected ? "green" : "amber")}>{storageConnected ? "STORAGE CONNECTED" : "STORAGE NOT SET"}</span></div>
-      <div className="buffer-callout"><CloudUpload size={18}/><div><strong>Why this is needed</strong><p>Buffer's current API accepts a publicly accessible video URL rather than a local file upload. R2 stores the MP4 and provides the URL that Buffer can fetch when the post is due.</p></div></div>
+      <div className="buffer-callout"><CloudUpload size={18}/><div><strong>Why this is needed</strong><p>Buffer&apos;s current API accepts a publicly accessible video URL rather than a local file upload. R2 stores the MP4 and provides the URL that Buffer can fetch when the post is due.</p></div></div>
       <form className="buffer-form" onSubmit={saveStorage}>
         <label>Cloudflare Account ID<input value={r2AccountId} onChange={(event) => setR2AccountId(event.target.value)} placeholder="32-character Cloudflare account ID" required/></label>
         <label>R2 bucket name<input value={r2BucketName} onChange={(event) => setR2BucketName(event.target.value)} placeholder="storyforge-media" required/></label>
@@ -289,7 +289,7 @@ export default function BufferPanel() {
 
     <div className="panel buffer-panel">
       <h3>Publishing behavior</h3>
-      <p className="buffer-helper-text">The automation adds each Short to the next available time slot in the selected Buffer channel. Buffer's own queue controls the final publish time. Keep the YouTube privacy variable set to <strong>unlisted</strong> for the first test.</p>
+      <p className="buffer-helper-text">The automation adds each Short to the next available time slot in the selected Buffer channel. Buffer&apos;s own queue controls the final publish time. Keep the YouTube privacy variable set to <strong>unlisted</strong> for the first test.</p>
       <div className="buffer-callout"><ShieldCheck size={18}/><div><strong>Public media hosting</strong><p>The R2 bucket must serve each MP4 over the internet so Buffer can retrieve it later. The video file is public while stored there; do not place private footage in this bucket. Consider an R2 lifecycle rule to remove media after Buffer has published and no longer needs the file.</p></div></div>
       {(bufferConnected || storageConnected) && <div className="buffer-disconnect-row"><span>Remove all stored Buffer and R2 credentials.</span><button className="secondary-button" onClick={disconnect} disabled={busy}><Trash2 size={14}/> Disconnect both</button></div>}
     </div>
