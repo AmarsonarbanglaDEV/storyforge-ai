@@ -1,8 +1,12 @@
-import base64
 import os
+import time
+import uuid
 from pathlib import Path
+from urllib.parse import quote
 
+import boto3
 import requests
+from botocore.config import Config
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
@@ -12,8 +16,6 @@ YOUTUBE_SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
 ]
 BUFFER_GRAPHQL_URL = "https://api.buffer.com"
-BUFFER_UPLOAD_URL = "https://uploads.buffer.com/uploads"
-MAX_SINGLE_UPLOAD = 100 * 1024 * 1024
 
 
 def yt():
@@ -62,64 +64,78 @@ def _buffer_graphql(query, variables=None):
     return payload["data"]
 
 
-def _upload_video_to_buffer(path, organization_id):
+def _upload_video_to_r2(path):
+    required = [
+        "R2_ACCOUNT_ID",
+        "R2_BUCKET_NAME",
+        "R2_ACCESS_KEY_ID",
+        "R2_SECRET_ACCESS_KEY",
+        "R2_PUBLIC_BASE_URL",
+    ]
+    missing = [name for name in required if not os.getenv(name)]
+    if missing:
+        raise RuntimeError(
+            "Missing Cloudflare R2 media-storage settings: " + ", ".join(missing)
+            + ". Open STORYFORGE → Buffer → Media storage setup."
+        )
+
     video_path = Path(path)
-    size = video_path.stat().st_size
-    if size <= 0:
-        raise RuntimeError("The rendered Short is empty.")
-    if size > MAX_SINGLE_UPLOAD:
-        raise RuntimeError(
-            "This Short is larger than the 100 MB single-request Buffer upload limit. "
-            "Reduce the render bitrate or duration and try again."
-        )
+    if not video_path.is_file() or video_path.stat().st_size <= 0:
+        raise RuntimeError("The rendered Short is missing or empty.")
 
-    filename = video_path.name
-    encoded_name = base64.b64encode(filename.encode("utf-8")).decode("ascii")
-    encoded_org = base64.b64encode(organization_id.encode("utf-8")).decode("ascii")
-    headers = {
-        **_buffer_headers(),
-        "Tus-Resumable": "1.0.0",
-        "Content-Type": "application/offset+octet-stream",
-        "Upload-Length": str(size),
-        "Upload-Metadata": f"filename {encoded_name},organizationId {encoded_org}",
-    }
+    account_id = os.environ["R2_ACCOUNT_ID"].strip()
+    bucket = os.environ["R2_BUCKET_NAME"].strip()
+    public_base = os.environ["R2_PUBLIC_BASE_URL"].strip().rstrip("/")
+    endpoint = f"https://{account_id}.r2.cloudflarestorage.com"
 
-    with video_path.open("rb") as media:
-        response = requests.post(
-            BUFFER_UPLOAD_URL,
-            headers=headers,
-            data=media,
-            timeout=(30, 600),
-        )
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=endpoint,
+        aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
+        aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
+        region_name="auto",
+        config=Config(
+            signature_version="s3v4",
+            retries={"max_attempts": 4, "mode": "standard"},
+            connect_timeout=20,
+            read_timeout=300,
+        ),
+    )
 
-    if response.status_code not in (200, 201):
-        detail = ""
-        try:
-            detail = response.json().get("message", "")
-        except (ValueError, AttributeError):
-            detail = response.text[:300]
-        raise RuntimeError(
-            f"Buffer media upload failed with HTTP {response.status_code}. "
-            + (detail if detail else "Check the API key's assets:write permission.")
-        )
-
+    object_key = f"storyforge/shorts/{int(time.time())}-{uuid.uuid4().hex[:12]}.mp4"
     try:
-        asset = response.json()
-    except ValueError as error:
-        raise RuntimeError("Buffer completed the media upload but returned invalid asset data.") from error
-
-    if not asset.get("id"):
-        raise RuntimeError("Buffer did not return a media asset ID.")
-    if asset.get("status") not in (None, "ready"):
+        with video_path.open("rb") as media:
+            s3.put_object(
+                Bucket=bucket,
+                Key=object_key,
+                Body=media,
+                ContentType="video/mp4",
+                CacheControl="public, max-age=86400",
+            )
+    except Exception as error:
         raise RuntimeError(
-            "Buffer received the video but it is not ready yet "
-            f"(asset status: {asset.get('status')}). Try the run again."
-        )
-    return asset
+            "Cloudflare R2 upload failed. Check the account ID, bucket name and R2 Object Read & Write token."
+        ) from error
+
+    public_url = public_base + "/" + quote(object_key, safe="/")
+    try:
+        check = requests.head(public_url, allow_redirects=True, timeout=(15, 45))
+        if check.status_code != 200:
+            raise RuntimeError(
+                "The video was uploaded to R2, but Buffer cannot fetch its public URL "
+                f"(HTTP {check.status_code}). Enable public access on the bucket or use its correct custom domain."
+            )
+    except requests.RequestException as error:
+        raise RuntimeError(
+            "The video was uploaded to R2, but its public URL could not be checked. "
+            "Verify the bucket's public domain and network access."
+        ) from error
+
+    return {"key": object_key, "url": public_url}
 
 
 def upload(path, post):
-    """Upload the finished MP4 to Buffer, then queue it on the selected YouTube channel."""
+    """Upload the rendered MP4 to public Cloudflare R2 storage, then queue it in Buffer."""
     api_key = os.getenv("BUFFER_API_KEY", "").strip()
     organization_id = os.getenv("BUFFER_ORGANIZATION_ID", "").strip()
     channel_id = os.getenv("BUFFER_CHANNEL_ID", "").strip()
@@ -140,7 +156,7 @@ def upload(path, post):
     if privacy not in {"public", "unlisted", "private"}:
         raise RuntimeError("BUFFER_YOUTUBE_PRIVACY must be public, unlisted, or private.")
 
-    asset = _upload_video_to_buffer(path, organization_id)
+    media = _upload_video_to_r2(path)
     description = (
         post["description"].strip()
         + "\n\nThis is an original fictional Reddit-style story. "
@@ -179,7 +195,7 @@ def upload(path, post):
         "schedulingType": "automatic",
         "mode": "addToQueue",
         "aiAssisted": True,
-        "assets": [{"video": {"id": asset["id"]}}],
+        "assets": [{"video": {"url": media["url"]}}],
         "metadata": {"youtube": youtube_metadata},
     }
     result = _buffer_graphql(create_post_query, {"input": input_data}).get("createPost", {})
@@ -191,6 +207,7 @@ def upload(path, post):
         "id": queued_post["id"],
         "dueAt": queued_post.get("dueAt"),
         "status": queued_post.get("status") or "queued",
-        "assetId": asset["id"],
+        "mediaKey": media["key"],
+        "mediaUrl": media["url"],
         "privacy": privacy,
     }
