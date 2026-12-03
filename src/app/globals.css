@@ -69,3 +69,5 @@
 .login-side-note{position:absolute;bottom:22px;display:flex;align-items:center;gap:8px;color:#a1a9b7;font-size:8px;font-weight:700;letter-spacing:1.6px}
 .login-side-note span{width:6px;height:6px;border-radius:50%;background:#7e70e4}
 @media(max-width:520px){.login-card{padding:28px 23px 24px}.login-brand{margin-bottom:31px}.login-card h1{font-size:24px}.login-side-note{font-size:7px;letter-spacing:1px}}
+
+.login-setup-warning{display:flex;align-items:flex-start;gap:9px;padding:12px;border:1px solid #f2dfb9;background:#fff9eb;color:#986b26;border-radius:9px;margin:0 0 15px;font-size:10px;line-height:1.55}.login-setup-warning svg{flex-shrink:0;margin-top:1px}.login-setup-warning strong{display:block;color:#76521d;margin-bottom:3px}.login-setup-warning p{margin:0;color:#8d754e}
