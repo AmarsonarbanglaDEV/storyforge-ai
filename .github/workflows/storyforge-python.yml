@@ -71,6 +71,11 @@ jobs:
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       BUFFER_ORGANIZATION_ID: ${{ secrets.BUFFER_ORGANIZATION_ID }}
       BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
       BUFFER_YOUTUBE_PRIVACY: ${{ vars.BUFFER_YOUTUBE_PRIVACY || 'unlisted' }}
       BUFFER_YOUTUBE_MADE_FOR_KIDS: ${{ vars.BUFFER_YOUTUBE_MADE_FOR_KIDS || '' }}
       STORY_TYPE: ${{ github.event.inputs.story_type || 'Auto' }}
