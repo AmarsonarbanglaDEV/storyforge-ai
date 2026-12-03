@@ -62,7 +62,7 @@ def main():
     timestamps = voice.narrate(voice_text, narrator, str(WORK / "voice.mp3"))
     video.build(post, post_type, narrator, timestamps, str(WORK / "voice.mp3"), str(WORK / "short.mp4"))
 
-    video_id = upload.upload(str(WORK / "short.mp4"), post)
+    buffer_post = upload.upload(str(WORK / "short.mp4"), post)
     now = int(time.time())
     record = {
         "id": uuid.uuid4().hex[:12],
@@ -79,20 +79,23 @@ def main():
         "yt_title": post["yt_title"],
         "description": post["description"],
         "tags": post["tags"],
-        "yt_id": video_id,
-        "youtube_url": "https://www.youtube.com/watch?v=" + video_id,
-        "youtube_short_url": "https://www.youtube.com/shorts/" + video_id,
+        "buffer_post_id": buffer_post["id"],
+        "buffer_asset_id": buffer_post["assetId"],
+        "buffer_due_at": buffer_post.get("dueAt"),
+        "buffer_status": buffer_post.get("status", "queued"),
+        "buffer_privacy": buffer_post["privacy"],
         "views": 0,
         "likes": 0,
         "comments": 0,
-        "source": "storyforge-ai",
+        "source": "storyforge-ai-buffer",
     }
     stories.append(record)
 
-    # Save all public feed data only after a successful upload.
+    # Save the public feed only after Buffer accepts the video and creates the post.
     write_json(STORIES_PATH, stories[-200:])
     write_json(INSIGHTS_PATH, insights)
-    print("STORYFORGE uploaded:", record["youtube_short_url"])
+    print("STORYFORGE Short added to Buffer:", record["buffer_post_id"])
+    print("Buffer status:", record["buffer_status"], "| Privacy:", record["buffer_privacy"])
     print("Narrator:", narrator["name"], "| Type:", post_type, "| Tone:", tone)
     print("History now contains", len(stories[-200:]), "Shorts.")
 
