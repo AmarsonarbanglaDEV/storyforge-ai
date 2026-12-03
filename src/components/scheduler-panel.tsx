@@ -1,55 +1,110 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarClock, CheckCircle2, Clock3, PauseCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock3, PauseCircle, Play, RefreshCw, ShieldAlert } from "lucide-react";
 
+type Check = { name: string; ready: boolean; verify?: boolean; detail?: string };
 type AutomationStatus = {
   enabled: boolean;
   ready: boolean;
-  checks: { name: string; ready: boolean }[];
+  checks: Check[];
   schedule: string;
+  note: string;
+};
+type FeedStory = {
+  id: string;
+  title: string;
+  narrator: string;
+  category?: string;
+  ts: number;
+  yt_id?: string;
+  views?: number;
+  error?: string;
 };
 
 export default function SchedulerPanel() {
   const [status, setStatus] = useState<AutomationStatus | null>(null);
-  const [jobs, setJobs] = useState<{ id: string; title: string; status: string; createdAt: string; error?: string }[]>([]);
+  const [stories, setStories] = useState<FeedStory[]>([]);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true); setError("");
     try {
-      const [statusResponse, jobsResponse] = await Promise.all([
+      const [statusResponse, feedResponse] = await Promise.all([
         fetch("/api/automation/status", { cache: "no-store" }),
-        fetch("/api/jobs", { cache: "no-store" })
+        fetch("/api/feed", { cache: "no-store" }),
       ]);
       const statusData = await statusResponse.json();
-      const jobsData = await jobsResponse.json();
+      const feedData = await feedResponse.json();
       if (!statusResponse.ok) throw new Error(statusData.error || "Could not read automation status.");
-      if (!jobsResponse.ok) throw new Error(jobsData.error || "Could not read the production queue.");
+      if (!feedResponse.ok) throw new Error(feedData.error || "Could not read story history.");
       setStatus(statusData as AutomationStatus);
-      setJobs((jobsData.jobs || []).slice(0, 8).map((job: { id: string; story: { title: string }; status: string; createdAt: string; error?: string }) => ({
-        id: job.id, title: job.story.title, status: job.status, createdAt: job.createdAt, error: job.error
-      })));
+      setStories((feedData.stories || []).slice(-8).reverse());
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load scheduler.");
-    } finally { setBusy(false); }
+      setError(caught instanceof Error ? caught.message : "Could not load the scheduler.");
+    } finally {
+      setBusy(false);
+    }
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  async function runNow() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/automation/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storyType: "Auto", narratorId: "Auto", tone: "Auto" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not start production.");
+      setNotice("A new production run has been sent to GitHub Actions. The story feed updates after the YouTube upload succeeds.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not start production.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <div className="studio-stack">
     <div className="panel scheduler-status">
-      <div className="panel-heading"><div><h3>Automatic publishing</h3><p>One original Short is prepared in each 12-hour window.</p></div><span className={"badge " + (status?.enabled && status?.ready ? "green" : "amber")}>{status?.enabled && status?.ready ? "READY" : "SETUP REQUIRED"}</span></div>
-      <div className="schedule-cadence"><div><Clock3 size={18}/><div><strong>08:00</strong><small>Bangladesh time</small></div></div><div><Clock3 size={18}/><div><strong>20:00</strong><small>Bangladesh time</small></div></div><div><CalendarClock size={18}/><div><strong>Every 12 hours</strong><small>GitHub Actions schedule</small></div></div></div>
-      <p className="scheduler-explainer">The scheduled workflow creates the story, starts the voice and video render, and sends the finished MP4 to Buffer after the render callback confirms completion. Buffer then uses your YouTube queue schedule.</p>
-      {status && <div className="setup-checks">{status.checks.map((item) => <div key={item.name}><span className={item.ready ? "check-ready" : "check-missing"}>{item.ready ? <CheckCircle2 size={15}/> : <PauseCircle size={15}/>}</span><span>{item.name}</span><strong>{item.ready ? "Ready" : "Missing"}</strong></div>)}</div>}
-      <div className="scheduler-warning"><ShieldAlert size={17}/><span>Automatic public posting starts only after the required secrets are configured and STORYFORGE_AUTOMATION_ENABLED=true. Generated stories are fictional and disclosed as AI-assisted.</span></div>
-      <div className="studio-actions"><p>GitHub scheduled workflows can start a little later than the exact minute. Keep the GitHub Actions workflow enabled.</p><button className="secondary-button" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy ? "Refreshing…" : "Refresh status"}</button></div>
+      <div className="panel-heading">
+        <div><h3>Automatic publishing</h3><p>One original Short is generated in each 12-hour window.</p></div>
+        <span className={"badge " + (status?.enabled ? "green" : "amber")}>{status?.enabled ? "SCHEDULE ON" : "MANUAL / SETUP"}</span>
+      </div>
+      <div className="schedule-cadence">
+        <div><Clock3 size={18}/><div><strong>08:00</strong><small>Bangladesh time</small></div></div>
+        <div><Clock3 size={18}/><div><strong>20:00</strong><small>Bangladesh time</small></div></div>
+        <div><CalendarClock size={18}/><div><strong>Every 12 hours</strong><small>GitHub Actions</small></div></div>
+      </div>
+      <p className="scheduler-explainer">GitHub Actions runs the Python production engine. It generates a story, voiceover and captions, builds a vertical video with a gameplay-style background, uploads it through the YouTube Data API and updates the website history.</p>
+      {status && <div className="setup-checks">{status.checks.map((item) => <div key={item.name}>
+        <span className={item.verify ? "check-missing" : item.ready ? "check-ready" : "check-missing"}>
+          {item.verify ? <PauseCircle size={15}/> : item.ready ? <CheckCircle2 size={15}/> : <PauseCircle size={15}/>}
+        </span>
+        <span>{item.name}{item.detail ? <small className="check-detail">{item.detail}</small> : null}</span>
+        <strong>{item.verify ? "Verify in GitHub" : item.ready ? "Ready" : "Missing"}</strong>
+      </div>)}</div>}
+      <div className="scheduler-warning"><ShieldAlert size={17}/><span>{status?.note || "Keep the scheduled workflow switched off until all GitHub Actions secrets are configured and a manual test upload has succeeded."}</span></div>
+      <div className="studio-actions">
+        <p>Manual test runs are available here. To enable the unattended schedule, set the GitHub repository variable STORYFORGE_AUTOMATION_ENABLED to true.</p>
+        <div className="studio-action-buttons">
+          <button className="secondary-button" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy ? "Refreshing…" : "Refresh status"}</button>
+          <button className="primary-button" onClick={runNow} disabled={busy}><Play size={15}/>{busy ? "Starting…" : "Generate one Short now"}</button>
+        </div>
+      </div>
+      {notice && <div className="buffer-success">{notice}</div>}
       {error && <div className="buffer-error">{error}</div>}
     </div>
-    <div className="panel"><div className="panel-heading"><div><h3>Recent production jobs</h3><p>Story generation, rendering and Buffer queue status.</p></div></div>
-      {jobs.length ? <div className="job-list">{jobs.map((job) => <div className="job-row" key={job.id}><div><strong>{job.title}</strong><small>{new Date(job.createdAt).toLocaleString()}</small>{job.error && <small className="job-error">{job.error}</small>}</div><span className={"badge " + (job.status === "queued" ? "green" : job.status === "failed" ? "amber" : "blue")}>{job.status}</span></div>)}</div> : <p className="empty-state">No production jobs yet. Generate your first story in Story Studio.</p>}
+    <div className="panel">
+      <div className="panel-heading"><div><h3>Recent published Shorts</h3><p>Saved after successful YouTube uploads.</p></div></div>
+      {stories.length ? <div className="job-list">{stories.map((item) => <div className="job-row" key={item.id}>
+        <div><strong>{item.title}</strong><small>{item.narrator} · {item.category || "Story"} · {new Date(item.ts * 1000).toLocaleString()}</small>{item.yt_id && <a href={"https://www.youtube.com/shorts/" + item.yt_id} target="_blank" rel="noreferrer">Watch Short</a>}</div>
+        <span className="badge green">{Number(item.views || 0).toLocaleString()} views</span>
+      </div>)}</div> : <p className="empty-state">No published Shorts yet. Run one manual test to create the first story.</p>}
     </div>
   </div>;
 }
