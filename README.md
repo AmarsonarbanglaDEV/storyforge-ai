@@ -2,7 +2,7 @@
 
 An online workspace for creating original Reddit-style stories and producing YouTube Shorts.
 
-**Release:** 0.2.0 — Stage 1 foundation + Buffer publishing integration  
+**Release:** 0.2.1 — Stage 1 foundation + Buffer publishing integration  
 **Current state:** The dashboard and secure Buffer connection/scheduling endpoints are implemented. Story generation, voice production, video rendering, permanent media storage, and automatic content creation are still future stages.
 
 ## Current capabilities
