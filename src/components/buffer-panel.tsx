@@ -43,7 +43,7 @@ export default function BufferPanel() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Connection check failed.");
     } finally { setBusy(false); }
-  }
+  }, [channelId]);
 
   useEffect(() => { void loadStatus(); }, [loadStatus]);
 
