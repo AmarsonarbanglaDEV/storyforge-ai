@@ -199,7 +199,8 @@ export async function queueShortInBuffer(job: StoryJob, videoUrl: string) {
       text: job.story.description,
       channelId: channel.id,
       schedulingType: "automatic",
-      mode: "addToQueue",
+      mode: "customScheduled",
+      dueAt: new Date(Date.now() + 3 * 60 * 1000).toISOString(),
       assets: [{ video: { url: videoUrl } }],
       metadata: {
         youtube: {
