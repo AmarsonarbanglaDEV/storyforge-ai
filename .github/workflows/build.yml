@@ -3,8 +3,16 @@ name: STORYFORGE build check
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "public/data/**"
+      - "assets/**"
+      - "work/**"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "public/data/**"
+      - "assets/**"
+      - "work/**"
 
 permissions:
   contents: read
@@ -15,11 +23,22 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install dependencies
+
+      - name: Install Node dependencies
         run: npm install
-      - name: Build Next.js application
+
+      - name: Build Next.js website
         run: npm run build
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python pipeline syntax
+        run: python -m compileall -q src
