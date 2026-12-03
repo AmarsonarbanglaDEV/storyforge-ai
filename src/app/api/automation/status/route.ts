@@ -1,43 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAuthorized } from "@/lib/auth";
-import { getBufferChannels } from "@/lib/buffer";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const OWNER = "AmarsonarbanglaDEV";
+const REPOSITORY = "storyforge-ai";
 
 export async function GET(request: NextRequest) {
-  if (!isAuthorized(request)) return NextResponse.json({ error: "Sign in to STORYFORGE first." }, { status: 401 });
+  if (!isAuthorized(request)) {
+    return NextResponse.json({ error: "Sign in to STORYFORGE first." }, { status: 401 });
+  }
 
-  let channelSelectionReady = false;
-  if (process.env.BUFFER_API_KEY) {
+  const token = process.env.GITHUB_WORKFLOW_TOKEN || "";
+  let scheduleEnabled = false;
+  let workflowActive = false;
+
+  if (token) {
+    const headers = {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
     try {
-      const youtubeChannels = (await getBufferChannels()).filter(
-        (channel) => channel.service.toLowerCase() === "youtube" && !channel.isDisconnected
-      );
-      const configuredId = process.env.BUFFER_YOUTUBE_CHANNEL_ID;
-      channelSelectionReady = configuredId
-        ? youtubeChannels.some((channel) => channel.id === configuredId)
-        : youtubeChannels.length === 1;
+      const [workflowResponse, variableResponse] = await Promise.all([
+        fetch(`https://api.github.com/repos/${OWNER}/${REPOSITORY}/actions/workflows/storyforge-python.yml`, { headers, cache: "no-store" }),
+        fetch(`https://api.github.com/repos/${OWNER}/${REPOSITORY}/actions/variables/STORYFORGE_AUTOMATION_ENABLED`, { headers, cache: "no-store" }),
+      ]);
+      workflowActive = workflowResponse.ok;
+      if (variableResponse.ok) {
+        const variable = await variableResponse.json() as { value?: string };
+        scheduleEnabled = variable.value?.toLowerCase() === "true";
+      }
     } catch {
-      channelSelectionReady = false;
+      workflowActive = false;
     }
   }
 
   const checks = [
-    { name: "OpenAI story key", ready: Boolean(process.env.OPENAI_API_KEY) },
-    { name: "Shotstack video rendering key", ready: Boolean(process.env.SHOTSTACK_API_KEY) },
-    { name: "Buffer API key", ready: Boolean(process.env.BUFFER_API_KEY) },
-    { name: "Upstash job storage", ready: Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) },
-    { name: "Public application URL", ready: Boolean(process.env.STORYFORGE_PUBLIC_URL?.startsWith("https://")) },
-    { name: "Shotstack callback secret", ready: Boolean(process.env.SHOTSTACK_WEBHOOK_SECRET && process.env.SHOTSTACK_WEBHOOK_SECRET.length >= 32) },
-    { name: "Automation secret", ready: Boolean(process.env.STORYFORGE_AUTOMATION_SECRET && process.env.STORYFORGE_AUTOMATION_SECRET.length >= 32) },
-    { name: "YouTube channel selection", ready: channelSelectionReady }
+    { name: "Website-to-GitHub secure trigger", ready: Boolean(token) },
+    { name: "GitHub automation workflow", ready: workflowActive },
+    { name: "Automatic 12-hour schedule variable", ready: scheduleEnabled },
+    { name: "OpenAI and YouTube OAuth secrets", ready: false, verify: true },
+    { name: "Gameplay background", ready: true, detail: "Uses your own clip or the original generated arcade-style fallback" },
+    { name: "Music track", ready: true, detail: "Optional; narration-only audio is used if no licensed track is supplied" },
   ];
 
   return NextResponse.json({
-    enabled: process.env.STORYFORGE_AUTOMATION_ENABLED === "true",
-    ready: checks.every((item) => item.ready),
+    enabled: scheduleEnabled,
+    ready: checks.every((item) => item.ready || item.verify),
     checks,
-    schedule: "08:00 and 20:00 Asia/Dhaka (GitHub Actions)",
-    note: "If Buffer has exactly one connected YouTube channel, STORYFORGE selects it automatically. If there are multiple, set BUFFER_YOUTUBE_CHANNEL_ID."
+    schedule: "08:00 and 20:00 Asia/Dhaka",
+    note: "The app cannot read GitHub Actions secret values. Verify OPENAI_API_KEY, YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN under GitHub Settings → Secrets and variables → Actions.",
   });
 }
