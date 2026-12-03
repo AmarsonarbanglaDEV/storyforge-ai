@@ -15,6 +15,9 @@ type Story = {
   story: string;
   question: string;
   yt_id?: string;
+  buffer_post_id?: string;
+  buffer_status?: string;
+  buffer_due_at?: string;
   views?: number;
   likes?: number;
   comments?: number;
@@ -86,7 +89,7 @@ export default function StoryFeed() {
         {open && <div className="feed-story-body"><p>{item.story}</p><strong>{item.question}</strong></div>}
         <div className="feed-actions">
           <button className="secondary-button" onClick={() => setExpanded((previous) => ({ ...previous, [item.id]: !open }))}><BookOpen size={14}/>{open ? "Close story" : "Read story"}</button>
-          {item.yt_id && <a className="secondary-button" href={"https://www.youtube.com/shorts/" + item.yt_id} target="_blank" rel="noreferrer">Watch Short <ArrowUpRight size={14}/></a>}
+          {item.yt_id ? <a className="secondary-button" href={"https://www.youtube.com/shorts/" + item.yt_id} target="_blank" rel="noreferrer">Watch Short <ArrowUpRight size={14}/></a> : item.buffer_post_id ? <span className="badge blue">Added to Buffer queue · {item.buffer_status || "queued"}{item.buffer_due_at ? " · " + new Date(item.buffer_due_at).toLocaleString() : ""}</span> : null}
         </div>
         <div className="feed-poll">
           <div><strong>What do you think?</strong><small>{item.question}</small></div>
