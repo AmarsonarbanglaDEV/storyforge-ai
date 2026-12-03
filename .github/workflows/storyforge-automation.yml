@@ -1,0 +1,37 @@
+name: STORYFORGE 12-hour publishing
+
+on:
+  schedule:
+    # 08:00 and 20:00 Bangladesh time (UTC+6).
+    - cron: "0 2,14 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: storyforge-publishing
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger protected STORYFORGE pipeline
+        env:
+          APP_URL: ${{ secrets.STORYFORGE_PUBLIC_URL }}
+          AUTOMATION_SECRET: ${{ secrets.STORYFORGE_AUTOMATION_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$APP_URL" || -z "$AUTOMATION_SECRET" ]]; then
+            echo "Missing STORYFORGE_PUBLIC_URL or STORYFORGE_AUTOMATION_SECRET Actions secret."
+            exit 1
+          fi
+          APP_URL="${APP_URL%/}"
+          curl --fail-with-body --silent --show-error --retry 2 --retry-delay 5 \
+            -X POST "$APP_URL/api/automation/tick" \
+            -H "Authorization: Bearer $AUTOMATION_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
