@@ -39,7 +39,7 @@ export default function StoryStudio() {
       <div className="studio-intro-icon"><Sparkles size={20}/></div>
       <div>
         <h2>Original story studio</h2>
-        <p>Choose a Reddit-style format and narrator. STORYFORGE will write a fresh fictional story, create the voiceover, assemble a vertical Short and upload it to YouTube.</p>
+        <p>Choose a Reddit-style format and narrator. STORYFORGE will write a fresh fictional story, create the voiceover, assemble a vertical Short and send it to your Buffer YouTube queue.</p>
       </div>
       <span className="studio-tag">AI STORY ENGINE</span>
     </div>
@@ -84,13 +84,13 @@ export default function StoryStudio() {
         <div><span>01</span><strong>Write</strong><small>Original story + hook</small></div>
         <div><span>02</span><strong>Narrate</strong><small>AI voice + word timing</small></div>
         <div><span>03</span><strong>Assemble</strong><small>Gameplay-style video + captions</small></div>
-        <div><span>04</span><strong>Publish</strong><small>YouTube upload + history</small></div>
+        <div><span>04</span><strong>Publish</strong><small>Buffer queue + history</small></div>
       </div>
 
       <div className="studio-actions">
         <p>Each story is fictional and uses a made-up narrator account. A successful run is recorded in the Story Feed and performance history.</p>
         <button className="primary-button" onClick={createAndPublish} disabled={busy}>
-          <Rocket size={16}/>{busy ? "Starting production…" : "Create & upload a Short"}
+          <Rocket size={16}/>{busy ? "Starting production…" : "Create Short & send to Buffer"}
         </button>
       </div>
       {error && <div className="buffer-error">{error}</div>}
