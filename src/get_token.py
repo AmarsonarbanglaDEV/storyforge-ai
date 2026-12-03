@@ -20,5 +20,5 @@ config = {
         "redirect_uris": ["http://localhost"],
     }
 }
-credentials = InstalledAppFlow.from_client_config(config, YOUTUBE_SCOPES).run_local_server(port=0)
+credentials = InstalledAppFlow.from_client_config(config, YOUTUBE_SCOPES).run_local_server(port=0, prompt="consent", access_type="offline")
 print("\nYT_REFRESH_TOKEN =", credentials.refresh_token)
