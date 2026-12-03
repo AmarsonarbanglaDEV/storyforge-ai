@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
     const bucketName = (body.r2BucketName || "").trim();
     const accessKeyId = (body.r2AccessKeyId || "").trim();
     const secretAccessKey = (body.r2SecretAccessKey || "").trim();
-    const publicBaseUrl = (body.r2PublicBaseUrl || "").trim().replace(/\\/+$/, "");
+    const publicBaseUrl = (body.r2PublicBaseUrl || "").trim().replace(/\/+$/, "");
     let publicUrl: URL;
     try {
       publicUrl = new URL(publicBaseUrl);
@@ -209,7 +209,7 @@ export async function POST(request: NextRequest) {
         R2_BUCKET_NAME: bucketName,
         R2_ACCESS_KEY_ID: accessKeyId,
         R2_SECRET_ACCESS_KEY: secretAccessKey,
-        R2_PUBLIC_BASE_URL: publicUrl.toString().replace(/\\/+$/, ""),
+        R2_PUBLIC_BASE_URL: publicUrl.toString().replace(/\/+$/, ""),
       });
       return NextResponse.json({ ok: true, connected: true });
     } catch (error) {
