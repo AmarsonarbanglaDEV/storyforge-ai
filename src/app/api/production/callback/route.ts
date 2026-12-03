@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { acquireLock, releaseLock, updateJob } from "@/lib/redis";
+import { acquireLock, getJob, releaseLock, updateJob } from "@/lib/redis";
 import { handleRenderCallback } from "@/lib/shorts";
 
 export const runtime = "nodejs";
@@ -26,7 +26,8 @@ export async function POST(request: NextRequest) {
     if (!locked) return NextResponse.json({ ok: true, message: "Callback is already being processed." }, { status: 202 });
     let body: { id?: string; response?: { id?: string } } = {};
     try { body = await request.json(); } catch { /* Shotstack callback body is verified via the saved render ID below. */ }
-    const renderId = body.id || body.response?.id;
+    const savedJob = await getJob(jobId);
+    const renderId = body.id || body.response?.id || savedJob?.renderId;
     const result = await handleRenderCallback(jobId, renderId || "");
     return NextResponse.json({ ok: true, ...result }, { status: "stillRendering" in result && result.stillRendering ? 202 : 200 });
   } catch (error) {
