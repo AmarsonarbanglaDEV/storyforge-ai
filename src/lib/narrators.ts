@@ -8,27 +8,33 @@ export type NarratorProfile = {
 };
 
 export const NARRATORS: NarratorProfile[] = [
-  { id: "maya", name: "Maya Lane", handle: "@midnightmosaic", voice: "Joanna", style: "Warm, expressive, conversational, lightly curious", bio: "Personal stories and unexpected twists" },
-  { id: "ethan", name: "Ethan Brooks", handle: "@quietplotline", voice: "Matthew", style: "Calm, clear, thoughtful, natural pacing", bio: "Confessions, dilemmas and thoughtful endings" },
-  { id: "sasha", name: "Sasha Reed", handle: "@theplotpocket", voice: "Salli", style: "Bright, energetic, friendly, playful", bio: "Funny moments and everyday surprises" },
-  { id: "noah", name: "Noah Ellis", handle: "@afterhoursnotes", voice: "Joey", style: "Low-key, steady, engaging storyteller", bio: "Mysteries and slow-burn reveals" },
-  { id: "ava", name: "Ava Morgan", handle: "@smallworldstories", voice: "Kendra", style: "Confident, empathetic, lively but measured", bio: "Family, friendship and life lessons" }
+  { id: "cora", name: "Calm Cora", handle: "@calmcora_stories", voice: "coral", style: "calm, dry humor, like telling a friend a secret", bio: "Warm everyday stories and quiet twists" },
+  { id: "dave", name: "Deep Dave", handle: "@deepdave_tales", voice: "onyx", style: "steady, low-key, thoughtful suspense without sounding frightening", bio: "Thoughtful dilemmas and gentle mysteries" },
+  { id: "hana", name: "Hyper Hana", handle: "@hyperhana_here", voice: "nova", style: "energetic, expressive, friendly and quick-paced", bio: "Funny moments and lively confessions" },
+  { id: "sam", name: "Sage Sam", handle: "@sagesam_notes", voice: "sage", style: "thoughtful, reflective, curious and fond of a clever twist", bio: "Reflective stories with meaningful endings" }
 ];
 
 export const STORY_CATEGORIES = [
-  "AITA-style dilemma",
-  "Unexpected kindness",
+  "AITA",
+  "Revenge",
+  "TIFU",
+  "Relationships",
+  "Confession",
   "Friendship",
-  "Family moment",
-  "Workplace story",
-  "School life",
+  "Family",
+  "Workplace",
+  "School",
   "Mystery",
-  "Funny confession",
-  "Relationship misunderstanding",
-  "Small-town surprise"
+  "Kindness"
 ] as const;
 
-export const STORY_TONES = ["Funny", "Heartwarming", "Suspenseful but non-graphic", "Reflective", "Unexpected twist"] as const;
+export const STORY_TONES = [
+  "Funny",
+  "Heartwarming",
+  "Reflective",
+  "Light suspense with a non-graphic twist",
+  "Unexpected but believable"
+] as const;
 
 export function getNarrator(id: string) {
   return NARRATORS.find((narrator) => narrator.id === id) || NARRATORS[0];
