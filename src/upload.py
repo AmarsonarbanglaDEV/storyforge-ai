@@ -45,10 +45,12 @@ def upload(path, post):
         },
         "status": {
             "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": os.getenv("YT_MADE_FOR_KIDS", "false").lower() == "true",
             "containsSyntheticMedia": True,
         },
     }
+    made_for_kids = os.getenv("YT_MADE_FOR_KIDS", "").strip().lower()
+    if made_for_kids in {"true", "false"}:
+        body["status"]["selfDeclaredMadeForKids"] = made_for_kids == "true"
 
     service = yt()
     request = service.videos().insert(
