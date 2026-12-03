@@ -15,23 +15,33 @@ def _read_json(path, default):
         return default
 
 def analyze(stories, path):
+    # Older releases uploaded directly to YouTube and contain yt_id values.
+    # New Buffer-first records only receive a Buffer post ID when queued, so
+    # they do not have a YouTube video ID until Buffer publishes the post.
     video_ids = [item.get("yt_id") for item in stories if item.get("yt_id")]
-    service = yt()
-
-    for start in range(0, len(video_ids), 50):
-        batch = video_ids[start:start + 50]
-        if not batch:
-            continue
-        response = service.videos().list(part="statistics", id=",".join(batch)).execute()
-        for video in response.get("items", []):
-            story = next((item for item in stories if item.get("yt_id") == video["id"]), None)
-            if story is None:
-                continue
-            stats = video.get("statistics", {})
-            story["views"] = int(stats.get("viewCount", 0))
-            story["likes"] = int(stats.get("likeCount", 0))
-            story["comments"] = int(stats.get("commentCount", 0))
-            story["stats_updated"] = int(time.time())
+    legacy_stats_configured = all(
+        os.getenv(key)
+        for key in ("YT_REFRESH_TOKEN", "YT_CLIENT_ID", "YT_CLIENT_SECRET")
+    )
+    if video_ids and legacy_stats_configured:
+        try:
+            service = yt()
+            for start in range(0, len(video_ids), 50):
+                batch = video_ids[start:start + 50]
+                response = service.videos().list(part="statistics", id=",".join(batch)).execute()
+                for video in response.get("items", []):
+                    story = next((item for item in stories if item.get("yt_id") == video["id"]), None)
+                    if story is None:
+                        continue
+                    stats = video.get("statistics", {})
+                    story["views"] = int(stats.get("viewCount", 0))
+                    story["likes"] = int(stats.get("likeCount", 0))
+                    story["comments"] = int(stats.get("commentCount", 0))
+                    story["stats_updated"] = int(time.time())
+        except Exception as error:
+            print("Legacy YouTube statistics refresh skipped:", str(error)[:250])
+    elif video_ids:
+        print("Legacy YouTube statistics not refreshed: optional YouTube OAuth credentials are not configured.")
 
     mature = [
         item for item in stories
