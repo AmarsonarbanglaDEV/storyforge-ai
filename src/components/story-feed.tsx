@@ -46,6 +46,20 @@ export default function StoryFeed() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  useEffect(() => {
+    if (!stories.length) return;
+    try {
+      const saved: Record<string, "narrator" | "other"> = {};
+      for (const item of stories) {
+        const value = localStorage.getItem("storyforge-vote-" + item.id);
+        if (value === "narrator" || value === "other") saved[item.id] = value;
+      }
+      setVotes(saved);
+    } catch {
+      // Voting still works in memory if browser storage is unavailable.
+    }
+  }, [stories]);
+
   function saveVote(id: string, value: "narrator" | "other") {
     setVotes((previous) => ({ ...previous, [id]: value }));
     try {
