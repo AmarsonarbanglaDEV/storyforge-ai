@@ -134,11 +134,15 @@ export async function startShortRender(jobId: string) {
     }
     tracks.push({
       clips: [{
-        asset: { type: "audio", src: parsedMusicUrl.toString(), effect: "fadeInFadeOut" },
+        asset: {
+          type: "audio",
+          src: parsedMusicUrl.toString(),
+          effect: "fadeInFadeOut",
+          volume: 0.16,
+          duck: { under: "alias://narration", volume: 0.08 }
+        },
         start: 0,
-        length: "end",
-        volume: 0.16,
-        duck: { under: "alias://narration", volume: 0.08 }
+        length: "end"
       }]
     });
   }
