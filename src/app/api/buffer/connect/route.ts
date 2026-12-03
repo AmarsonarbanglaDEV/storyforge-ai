@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import sodiumModule from "libsodium-wrappers";
+import { createRequire } from "node:module";
 import { isAuthorized } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -8,6 +8,17 @@ export const maxDuration = 30;
 const OWNER = "AmarsonarbanglaDEV";
 const REPOSITORY = "storyforge-ai";
 const GITHUB_API = "https://api.github.com";
+type SodiumModule = {
+  ready: Promise<unknown>;
+  base64_variants: { ORIGINAL: number };
+  from_base64: (value: string, variant: number) => Uint8Array;
+  from_string: (value: string) => Uint8Array;
+  to_base64: (value: Uint8Array, variant: number) => string;
+  crypto_box_seal: (message: Uint8Array, publicKey: Uint8Array) => Uint8Array;
+};
+const require = createRequire(import.meta.url);
+const sodiumModule = require("libsodium-wrappers") as SodiumModule;
+
 const REQUIRED_SECRETS = [
   "BUFFER_API_KEY", "BUFFER_ORGANIZATION_ID", "BUFFER_CHANNEL_ID",
   "R2_ACCOUNT_ID", "R2_BUCKET_NAME", "R2_ACCESS_KEY_ID",
