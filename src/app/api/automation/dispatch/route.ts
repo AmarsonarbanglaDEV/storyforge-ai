@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      message: "STORYFORGE production workflow started. It will write the finished Short to your YouTube channel and update the story feed after the upload succeeds.",
+      message: "STORYFORGE production workflow started. It will render the Short, send the MP4 to Buffer, add it to your selected YouTube channel queue and update Story Feed after Buffer accepts it.",
       workflowUrl: "https://github.com/" + OWNER + "/" + REPOSITORY + "/actions/workflows/" + WORKFLOW,
       selection: { storyType, narratorId, tone },
     }, { status: 202 });
